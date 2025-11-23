@@ -109,4 +109,20 @@ router.post("/enroll-lecturers", async (req, res) => {
   }
 });
 
+// GET subjects by Department ID (For the dropdown)
+router.get("/department/:deptId", async (req, res) => {
+  try {
+    const { deptId } = req.params;
+    
+    // Select subjects that belong to this department
+    const [rows] = await db.execute(
+      "SELECT * FROM subjects WHERE department_id = ?",
+      [deptId]
+    );
+    res.json(rows);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
 export default router;
