@@ -25,13 +25,14 @@ router.get("/labs", async (req, res) => {
 
 // Add lab
 router.post("/labs", async (req, res) => {
-  const { name, location, capacity } = req.body;
+
+  const { name, location, capacity, department_id } = req.body; 
   try {
-    await db.execute("INSERT INTO labs (name, location, capacity) VALUES (?, ?, ?)", [
-      name,
-      location,
-      capacity,
-    ]);
+  
+    await db.execute(
+      "INSERT INTO labs (name, location, capacity, department_id) VALUES (?, ?, ?, ?)", 
+      [name, location, capacity, department_id]
+    );
     res.json({ message: "Lab added successfully" });
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -41,14 +42,14 @@ router.post("/labs", async (req, res) => {
 // Update lab
 router.put("/labs/:id", async (req, res) => {
   const { id } = req.params;
-  const { name, location, capacity } = req.body;
+
+  const { name, location, capacity, department_id } = req.body;
   try {
-    await db.execute("UPDATE labs SET name=?, location=?, capacity=? WHERE id=?", [
-      name,
-      location,
-      capacity,
-      id,
-    ]);
+
+    await db.execute(
+      "UPDATE labs SET name=?, location=?, capacity=?, department_id=? WHERE id=?", 
+      [name, location, capacity, department_id, id]
+    );
     res.json({ message: "Lab updated successfully" });
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -59,7 +60,11 @@ router.put("/labs/:id", async (req, res) => {
 router.delete("/labs/:id", async (req, res) => {
   const { id } = req.params;
   try {
+
+    await db.execute("DELETE FROM lab_bookings WHERE lab_id=?", [id]);
+
     await db.execute("DELETE FROM labs WHERE id=?", [id]);
+    
     res.json({ message: "Lab deleted successfully" });
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -80,11 +85,13 @@ router.get("/equipment", async (req, res) => {
 
 // Add equipment
 router.post("/equipment", async (req, res) => {
-  const { name, type, total_qty, available_qty, location, description, image_url } = req.body;
+
+  const { name, type, total_qty, available_qty, location, description, image_url, department_id } = req.body;
   try {
+    
     await db.execute(
-      "INSERT INTO equipment (name,type,total_qty,available_qty,location,description,image_url) VALUES (?,?,?,?,?,?,?)",
-      [name, type, total_qty, available_qty, location, description, image_url]
+      "INSERT INTO equipment (name, type, total_qty, available_qty, location, description, image_url, department_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      [name, type, total_qty, available_qty, location, description, image_url, department_id]
     );
     res.json({ message: "Equipment added successfully" });
   } catch (err) {
@@ -92,14 +99,15 @@ router.post("/equipment", async (req, res) => {
   }
 });
 
-// Update equipment
 router.put("/equipment/:id", async (req, res) => {
   const { id } = req.params;
-  const { name, type, total_qty, available_qty, location, description, image_url } = req.body;
+
+  const { name, type, total_qty, available_qty, location, description, image_url, department_id } = req.body;
   try {
+
     await db.execute(
-      "UPDATE equipment SET name=?, type=?, total_qty=?, available_qty=?, location=?, description=?, image_url=? WHERE id=?",
-      [name, type, total_qty, available_qty, location, description, image_url, id]
+      "UPDATE equipment SET name=?, type=?, total_qty=?, available_qty=?, location=?, description=?, image_url=?, department_id=? WHERE id=?",
+      [name, type, total_qty, available_qty, location, description, image_url, department_id, id]
     );
     res.json({ message: "Equipment updated successfully" });
   } catch (err) {
@@ -107,11 +115,14 @@ router.put("/equipment/:id", async (req, res) => {
   }
 });
 
-// Delete equipment
 router.delete("/equipment/:id", async (req, res) => {
   const { id } = req.params;
   try {
+   
+    await db.execute("DELETE FROM equipment_requests WHERE equipment_id=?", [id]);
+
     await db.execute("DELETE FROM equipment WHERE id=?", [id]);
+    
     res.json({ message: "Equipment deleted successfully" });
   } catch (err) {
     res.status(500).json({ message: err.message });

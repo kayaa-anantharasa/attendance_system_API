@@ -17,7 +17,7 @@ router.get("/:assistantId/sessions", async (req, res) => {
     const [rows] = await db.execute(
       `SELECT se.id, se.date, se.start_time, se.end_time, se.location_id,
               s.subject_name, s.subject_code,
-              u.name AS lecturer_name
+              u.name AS lecturer_name,se.status
        FROM sessions se
        JOIN subjects s ON se.subject_id = s.id
        JOIN users u ON se.lecturer_id = u.id
@@ -96,4 +96,40 @@ router.get("/session/:sessionId", async (req, res) => {
   }
 });
 
+router.get("/stats/:userId", async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    const [mySessions] = await db.execute(
+      "SELECT COUNT(*) as c FROM sessions WHERE assistant_id = ?", 
+      [userId]
+    );
+
+    const [scannedToday] = await db.execute(
+      `SELECT COUNT(*) as c FROM attendance 
+       WHERE scanned_by = ? AND DATE(scan_time) = CURDATE()`,
+      [userId]
+    );
+
+    // C. Upcoming Sessions
+    const [upcoming] = await db.execute(
+      `SELECT s.id, sub.subject_name, s.start_time, l.name as location_name
+       FROM sessions s
+       JOIN subjects sub ON s.subject_id = sub.id
+       JOIN locations l ON s.location_id = l.id
+       WHERE s.assistant_id = ? AND s.date >= CURDATE() 
+       AND s.status != 'cancelled'
+       ORDER BY s.date ASC, s.start_time ASC LIMIT 3`,
+      [userId]
+    );
+
+    res.json({
+      totalSessions: mySessions[0].c,
+      scannedToday: scannedToday[0].c,
+      upcomingSessions: upcoming
+    });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
 export default router;

@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Nov 22, 2025 at 05:38 PM
+-- Generation Time: Nov 23, 2025 at 04:57 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.1.25
 
@@ -94,15 +94,16 @@ CREATE TABLE `equipment` (
   `available_qty` int(11) DEFAULT NULL,
   `location` varchar(100) DEFAULT NULL,
   `description` text DEFAULT NULL,
-  `image_url` varchar(255) DEFAULT NULL
+  `image_url` varchar(255) DEFAULT NULL,
+  `department_id` int(11) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `equipment`
 --
 
-INSERT INTO `equipment` (`id`, `name`, `type`, `total_qty`, `available_qty`, `location`, `description`, `image_url`) VALUES
-(1, 'A', 'Test', 2, 4, 'H1', 'rt', '');
+INSERT INTO `equipment` (`id`, `name`, `type`, `total_qty`, `available_qty`, `location`, `description`, `image_url`, `department_id`) VALUES
+(2, 'Equ 1', 'A1', 11, 6, '45', 'test', NULL, 2);
 
 -- --------------------------------------------------------
 
@@ -130,16 +131,24 @@ CREATE TABLE `equipment_requests` (
   `equipment_id` int(11) DEFAULT NULL,
   `user_id` int(11) DEFAULT NULL,
   `request_date` datetime DEFAULT current_timestamp(),
-  `status` enum('pending','approved','rejected','returned') DEFAULT 'pending'
+  `status` enum('pending','approved','rejected','returned') DEFAULT 'pending',
+  `department_id` int(11) NOT NULL,
+  `qty` int(11) DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `equipment_requests`
 --
 
-INSERT INTO `equipment_requests` (`id`, `equipment_id`, `user_id`, `request_date`, `status`) VALUES
-(1, 1, 7, '2025-11-22 21:53:27', 'approved'),
-(2, 1, 7, '2025-11-22 22:05:12', 'pending');
+INSERT INTO `equipment_requests` (`id`, `equipment_id`, `user_id`, `request_date`, `status`, `department_id`, `qty`) VALUES
+(3, 2, 4, '2025-11-23 18:45:43', 'approved', 0, 1),
+(4, 2, 4, '2025-11-23 18:58:11', 'approved', 2, 2),
+(5, 2, 4, '2025-11-23 19:01:32', 'rejected', 2, 4),
+(6, 2, 4, '2025-11-14 00:00:00', 'approved', 2, 3),
+(7, 2, 4, '2025-11-08 00:00:00', 'approved', 2, 1),
+(8, 2, 4, '2025-11-23 00:00:00', 'approved', 2, 1),
+(9, 2, 4, '2025-11-23 00:00:00', 'approved', 2, 1),
+(10, 2, 4, '2025-11-23 00:00:00', 'approved', 2, 1);
 
 -- --------------------------------------------------------
 
@@ -151,15 +160,16 @@ CREATE TABLE `labs` (
   `id` int(11) NOT NULL,
   `name` varchar(50) DEFAULT NULL,
   `location` varchar(100) DEFAULT NULL,
-  `capacity` int(11) DEFAULT NULL
+  `capacity` int(11) DEFAULT NULL,
+  `department_id` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `labs`
 --
 
-INSERT INTO `labs` (`id`, `name`, `location`, `capacity`) VALUES
-(2, '5', 'jk', 0);
+INSERT INTO `labs` (`id`, `name`, `location`, `capacity`, `department_id`) VALUES
+(4, 'Test', '12', 5, 2);
 
 -- --------------------------------------------------------
 
@@ -174,15 +184,19 @@ CREATE TABLE `lab_bookings` (
   `session_date` date DEFAULT NULL,
   `start_time` time DEFAULT NULL,
   `end_time` time DEFAULT NULL,
-  `status` enum('pending','approved','rejected') DEFAULT 'pending'
+  `status` enum('pending','approved','rejected') DEFAULT 'pending',
+  `department_id` int(11) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `lab_bookings`
 --
 
-INSERT INTO `lab_bookings` (`id`, `lab_id`, `user_id`, `session_date`, `start_time`, `end_time`, `status`) VALUES
-(1, 2, 7, '2025-11-21', '21:53:00', '22:53:00', 'pending');
+INSERT INTO `lab_bookings` (`id`, `lab_id`, `user_id`, `session_date`, `start_time`, `end_time`, `status`, `department_id`) VALUES
+(2, 4, 4, '2025-11-01', '19:46:00', '19:46:00', 'rejected', 0),
+(3, 4, 4, '2025-11-15', '20:47:00', '19:47:00', 'approved', 0),
+(4, 4, 4, '2025-11-01', '20:57:00', '22:57:00', 'approved', 2),
+(5, 4, 4, '2025-11-22', '22:17:00', '23:18:00', 'pending', 2);
 
 -- --------------------------------------------------------
 
@@ -202,7 +216,7 @@ CREATE TABLE `lecturer_subjects` (
 --
 
 INSERT INTO `lecturer_subjects` (`id`, `lecturer_id`, `subject_id`, `role`) VALUES
-(1, 6, 2, '');
+(9, 6, 2, 'lecturer');
 
 -- --------------------------------------------------------
 
@@ -240,16 +254,18 @@ CREATE TABLE `sessions` (
   `location_id` int(11) NOT NULL,
   `date` date NOT NULL,
   `start_time` time NOT NULL,
-  `end_time` time NOT NULL
+  `end_time` time NOT NULL,
+  `status` varchar(20) DEFAULT 'scheduled'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `sessions`
 --
 
-INSERT INTO `sessions` (`id`, `subject_id`, `lecturer_id`, `assistant_id`, `location_id`, `date`, `start_time`, `end_time`) VALUES
-(6, 2, 6, 7, 1, '2025-11-22', '21:00:00', '22:00:00'),
-(10, 2, 6, 7, 1, '2025-11-01', '00:36:00', '01:36:00');
+INSERT INTO `sessions` (`id`, `subject_id`, `lecturer_id`, `assistant_id`, `location_id`, `date`, `start_time`, `end_time`, `status`) VALUES
+(6, 2, 6, 7, 1, '2025-11-22', '21:00:00', '22:00:00', 'cancelled'),
+(10, 2, 6, 7, 1, '2025-11-01', '00:36:00', '01:36:00', 'scheduled	'),
+(11, 2, 6, 7, 1, '2025-11-29', '01:58:00', '02:58:00', 'scheduled');
 
 -- --------------------------------------------------------
 
@@ -269,7 +285,8 @@ CREATE TABLE `student_subjects` (
 
 INSERT INTO `student_subjects` (`id`, `student_id`, `subject_id`) VALUES
 (2, 4, 2),
-(8, 4, 3);
+(8, 4, 3),
+(10, 4, 5);
 
 -- --------------------------------------------------------
 
@@ -460,7 +477,7 @@ ALTER TABLE `departments`
 -- AUTO_INCREMENT for table `equipment`
 --
 ALTER TABLE `equipment`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `equipment_reports`
@@ -472,25 +489,25 @@ ALTER TABLE `equipment_reports`
 -- AUTO_INCREMENT for table `equipment_requests`
 --
 ALTER TABLE `equipment_requests`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
 
 --
 -- AUTO_INCREMENT for table `labs`
 --
 ALTER TABLE `labs`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT for table `lab_bookings`
 --
 ALTER TABLE `lab_bookings`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT for table `lecturer_subjects`
 --
 ALTER TABLE `lecturer_subjects`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
 
 --
 -- AUTO_INCREMENT for table `locations`
@@ -502,13 +519,13 @@ ALTER TABLE `locations`
 -- AUTO_INCREMENT for table `sessions`
 --
 ALTER TABLE `sessions`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
 
 --
 -- AUTO_INCREMENT for table `student_subjects`
 --
 ALTER TABLE `student_subjects`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
 
 --
 -- AUTO_INCREMENT for table `subjects`

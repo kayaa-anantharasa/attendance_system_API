@@ -12,16 +12,14 @@ const db = mysql.createPool({
   database: process.env.DB_NAME
 });
 
-// ADD USER (Admin only)
-// ADD USER (Admin only) with QR code
 router.post('/add-user', auth, adminOnly, async (req, res) => {
   const { user_id, name, email, password, role, department_id,course_id } = req.body;
   const hash = await bcrypt.hash(password, 10);
 
   try {
-    // Generate QR code containing user info (or user ID)
+
     const qrData = `UserID:${user_id};Name:${name};Email:${email}`;
-    const qrCode = await QRCode.toDataURL(qrData); // generates base64 image
+    const qrCode = await QRCode.toDataURL(qrData);
 
   const [result] = await db.execute(
   'INSERT INTO users (user_id, name, email, password, role, department_id, barcode, course_id) VALUES (?,?,?,?,?,?,?,?)',
@@ -75,4 +73,36 @@ router.delete("/:id", async (req, res) => {
   res.json({ message: "User deleted" });
 });
 
+router.get("/stats", async (req, res) => {
+  try {
+   
+    const [userCount] = await db.execute("SELECT COUNT(*) as c FROM users");
+    const [equipCount] = await db.execute("SELECT COUNT(*) as c FROM equipment");
+    
+    
+    const [pendingLab] = await db.execute("SELECT COUNT(*) as c FROM lab_bookings WHERE status='pending'");
+    const [pendingEquip] = await db.execute("SELECT COUNT(*) as c FROM equipment_requests WHERE status='pending'");
+
+   
+    const [roleDist] = await db.execute("SELECT role, COUNT(*) as count FROM users GROUP BY role");
+
+    const [recentScans] = await db.execute(`
+      SELECT u.name as student_name, s.status, s.scan_time 
+      FROM attendance s 
+      JOIN users u ON s.student_id = u.id 
+      ORDER BY s.scan_time DESC LIMIT 5
+    `);
+
+    res.json({
+      totalUsers: userCount[0].c,
+      totalEquipment: equipCount[0].c,
+      pendingLabBookings: pendingLab[0].c,
+      pendingEquipRequests: pendingEquip[0].c,
+      userDistribution: roleDist,
+      recentActivity: recentScans
+    });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
 module.exports = router;

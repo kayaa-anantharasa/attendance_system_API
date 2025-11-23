@@ -94,21 +94,18 @@ router.post("/sessions", async (req, res) => {
   }
 });
 
-/*****************************************
- * Get sessions by lecturer
- * URL: /api/lecturer/sessions/:lecturerId
- *****************************************/
 router.get("/sessions/:lecturerId", async (req, res) => {
   try {
     const { lecturerId } = req.params;
     const [rows] = await db.execute(
-      `SELECT se.id, se.date, se.start_time, se.end_time, se.location_id,
+      `SELECT se.id, se.date, se.start_time, se.end_time, se.location_id, se.status,
               s.subject_name, s.subject_code,
               a.name AS assistant_name
        FROM sessions se
        JOIN subjects s ON se.subject_id = s.id
        LEFT JOIN users a ON se.assistant_id = a.id
-       WHERE se.lecturer_id = ?`,
+       WHERE se.lecturer_id = ?
+       ORDER BY se.date DESC`, 
       [lecturerId]
     );
     res.json(rows);
@@ -118,13 +115,13 @@ router.get("/sessions/:lecturerId", async (req, res) => {
 });
 
 /*****************************************
- * Delete a session
+ * Cancel a session (Instead of Delete)
  *****************************************/
-router.delete("/sessions/:id", async (req, res) => {
+router.put("/sessions/:id/cancel", async (req, res) => {
   try {
     const { id } = req.params;
-    await db.execute("DELETE FROM sessions WHERE id = ?", [id]);
-    res.json({ message: "Session deleted successfully" });
+    await db.execute("UPDATE sessions SET status = 'cancelled' WHERE id = ?", [id]);
+    res.json({ message: "Session cancelled successfully" });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -139,5 +136,55 @@ router.get("/assistants", async (req, res) => {
     res.status(500).json({ message: err.message });
   }
 });
+// GET Lecturer Dashboard Stats & Chart Data
+router.get("/dashboard-stats/:lecturerId", async (req, res) => {
+  try {
+    const { lecturerId } = req.params;
 
+    // 1. Get Total Subjects Count
+    const [subRows] = await db.execute(
+      "SELECT COUNT(*) as count FROM lecturer_subjects WHERE lecturer_id = ?",
+      [lecturerId]
+    );
+
+    // 2. Get Total Sessions Count
+    const [sessRows] = await db.execute(
+      "SELECT COUNT(*) as count FROM sessions WHERE lecturer_id = ?",
+      [lecturerId]
+    );
+
+    // 3. Get Chart Data: Attendance count per Subject
+    // This groups sessions by subject and counts how many students attended
+    const [chartRows] = await db.execute(
+      `SELECT s.subject_code, COUNT(a.id) as attendance_count
+       FROM sessions se
+       JOIN subjects s ON se.subject_id = s.id
+       LEFT JOIN attendance a ON a.session_id = se.id AND a.status = 'present'
+       WHERE se.lecturer_id = ?
+       GROUP BY s.subject_code`,
+      [lecturerId]
+    );
+
+    // 4. Get Upcoming Sessions (Next 3)
+    const [upcomingRows]= await db.execute(
+        `SELECT se.date, se.start_time, s.subject_name 
+         FROM sessions se
+         JOIN subjects s ON se.subject_id = s.id
+         WHERE se.lecturer_id = ? AND se.date >= CURRENT_DATE
+         ORDER BY se.date ASC LIMIT 3`,
+        [lecturerId]
+    );
+
+    res.json({
+      totalSubjects: subRows[0].count,
+      totalSessions: sessRows[0].count,
+      chartData: chartRows,
+      upcomingSessions: upcomingRows
+    });
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: err.message });
+  }
+});
 module.exports = router;
